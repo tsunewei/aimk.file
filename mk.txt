@@ -1,0 +1,46 @@
+【技術架構】
+語言: java 17
+框架: spring boot 2
+DB: Oracle
+SQL: MyBate
+schedule 批次作業
+
+--------------------------------------------------
+
+【共通規則】
+
+所有 Schedule Method 執行前皆需：
+
+String functionName = new Throwable().getStackTrace()[0].getMethodName();
+long startTime = generalComponent.StartLog("<< " + functionName + " >> -start");
+
+所有 Schedule Method 執行結束時皆需：
+
+generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
+
+--------------------------------------------------
+
+【功能需求】 
+ ├── class ResendE0A1Schedule
+ │     ├── package com.fubonlife.amlr.batch.schedule;
+ │     └── Annotation：@Slf4j
+ ├── resendEFileMain
+ │     └── 執行時間: 每天02:00 AM 台北時間
+ │     └── interface ResendE0A1Service
+ ├── resendEFileRelaction 
+ │     └── 執行時間: 每天02:00 AM 台北時間
+ │     └── interface ResendE0A1Service
+ service
+ ├── ResendE0A1Service
+ │     └── package com.fubonlife.amlr.common.service
+ impl
+ ├── ResendE0A1ServiceImpl implements ResendE0A1Service
+ │    ├── void resendEFileMain()
+ │    │    ├── List<TFivjamle0> tFivjamle0List = 
+ │	  │	   │		this.findtFivjamle0List() //撈取疑似黑名單主檔包含個人/法人
+ │	  │	   │				├── tFivjamle0Mapper.selectResendE0MI()
+ │	  │	   │				├── tFivjamle0Mapper.selectResendE0MC()
+ │	  │	   │				├── 合併兩個撈出的結果到List<TFivjamle0> tFivjamle0List
+ │	  │	   │				└──return tFivjamle0List
+ │    │    └── for (TFivjamle0 tFivjamle0 : tFivjamle0List)
+ │    └── void resendEFileRelaction()
