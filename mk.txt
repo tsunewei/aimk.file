@@ -19,6 +19,8 @@ long startTime = generalComponent.StartLog("<< " + functionName + " >> -start");
 generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
 
 --------------------------------------------------
+【參考設定檔】 
+TClientPrivate.java
 
 【功能需求】 
  ├── class ResendE0A1Schedule
@@ -42,5 +44,43 @@ generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
  │	  │	   │				├── tFivjamle0Mapper.selectResendE0MC()
  │	  │	   │				├── 合併兩個撈出的結果到List<TFivjamle0> tFivjamle0List
  │	  │	   │				└──return tFivjamle0List
- │    │    └── for (TFivjamle0 tFivjamle0 : tFivjamle0List)
+ │    │    ├── this.findCustKindisI2ClientPrivate(tFivjamle0List)
+ │	  │	   │				├──for (TFivjamle0 tFivjamle0 : tFivjamle0List)
+ │	  │	   │				├──if (tFivjamle0.getCustKind() == "I")
+ │	  │	   │				│        └──TFivjamle0Componment.findClientPrivateMap(tFivjamle0)
+ │	  │	   │				├──if (tFivjamle0.getIsRenew() == Y)
+ │	  │	   │				│        └──TFivjamle0Componment.findRenewMap(tFivjamle0, mapClientPrivate)
+ │    │    ├── TFivjamle0Componment.findtgTransId(mapClientPrivate, "TRANSATION_ID")
  │    └── void resendEFileRelaction()
+ componment
+ ├── TFivjamle0Componment
+ │     │	└── package com.fubonlife.amlr.common.component;
+ │     ├──findClientPrivateMap
+ │     │	├── TClientPrivate tClientPrivate = tClientPrivateMapper.selectByPrimaryKey(tFivjamle0.getLyIdNo())
+ │     │	├── create map mapClientPrivate
+ │     │	├── mapClientPrivate put tClientPrivate.getUpdatedDate
+ │     │	├── mapClientPrivate put tClientPrivate.getUnit
+ │     │	└── return mapClientPrivate
+ │     └──findRenewMap //renew 件考慮最新關聯
+ │     │	├── List<TClientRel> listTClientRel = tClientRelMapper.selectByCinNo(tFivjamle0.getLyIdNo(), tFivjamle0.getCustKind())
+ │     │	├── for (TClientRel tClientRel : listTClientRel)
+ │	   │	├── if (tClientRel.getRelCtype().equals("I"))
+ │	   │	│		│		├── TClientPrivate tClientPrivate = tClientPrivateMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
+ │	   │	│		│		├── thisUpdateDate = tClientPrivate.getUpdatedDate();
+ │     │	│		│       └── thisUnit = tClientPrivate.getUnit();
+ │     │	│		├── if (tClientRel.getRelCtype().equals("C"))
+ │     │	│		│		├──	TClientPublic tClientPublic = tClientPublicMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
+ │     │	│		│		├── thisUpdateDate = tClientPublic.getUpdatedDate();
+ │	   │	│		│       └──	thisUnit = tClientPublic.getUnit()
+ │	   │	│		├── if (thisUpdateDate.compareTo(mapClientPrivate.maxUpdateDate) > 0) 
+ │	   │	│		│		├── create map mapRenew
+ │	   │	│		│		├── mapRenew put thisUpdateDate
+ │	   │	│		│		├── mapRenew put tClientRel.getRelCinNo()
+ │	   │	│		│		├── mapRenew put tClientRel.getRelCtype()
+ │	   │	│		│		├── mapRenew put thisUnit
+ │	   │	│		└── mapRenew put tClientRel.getRelShip()
+ │     │	└── return mapClientPrivate 
+ │     └──findtgTransId
+ │			├── tgTransId = tClientExpandTraanId != null ? tClientExpandTraanId.getFieldValue() : ""
+ │			├── mapClientPrivate put tgTransId
+ │			└── return mapClientPrivate 
