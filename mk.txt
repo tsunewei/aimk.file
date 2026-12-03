@@ -22,54 +22,66 @@ generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
 【參考設定檔】 
 TClientPrivate.java
 
+--------------------------------------------------
+【可以修改清單】 
+非這清單的程式異動要先問跟說明修改的項目
+
+OpenResendE0A1ServiceImpl.java
+OpenTFivjamle0Componment.java
+
+--------------------------------------------------
 【功能需求】 
- ├── class ResendE0A1Schedule
+ ├── class OpenResendE0A1Schedule
  │     ├── package com.fubonlife.amlr.batch.schedule;
  │     └── Annotation：@Slf4j
  ├── resendEFileMain
  │     └── 執行時間: 每天02:00 AM 台北時間
- │     └── interface ResendE0A1Service
+ │     └── interface OpenResendE0A1Service
  ├── resendEFileRelaction 
  │     └── 執行時間: 每天02:00 AM 台北時間
- │     └── interface ResendE0A1Service
+ │     └── interface OpenResendE0A1Service
  service
- ├── ResendE0A1Service
+ ├── OpenResendE0A1Service
  │     └── package com.fubonlife.amlr.common.service
  impl
- ├── ResendE0A1ServiceImpl implements ResendE0A1Service
+ ├── OpenResendE0A1ServiceImpl implements OpenResendE0A1Service
  │    ├── void resendEFileMain()
  │    │    ├── List<TFivjamle0> tFivjamle0List = 
  │	  │	   │		this.findtFivjamle0List() //撈取疑似黑名單主檔包含個人/法人
- │	  │	   │				├── tFivjamle0Mapper.selectResendE0MI()
- │	  │	   │				├── tFivjamle0Mapper.selectResendE0MC()
+ │	  │	   │				├── tOpenFivjamle0Mapper.selectResendE0MI()
+ │	  │	   │				├── tOpenFivjamle0Mapper.selectResendE0MC()
  │	  │	   │				├── 合併兩個撈出的結果到List<TFivjamle0> tFivjamle0List
  │	  │	   │				└──return tFivjamle0List
  │    │    ├── this.findCustKindisI2ClientPrivate(tFivjamle0List)
  │	  │	   │				├──for (TFivjamle0 tFivjamle0 : tFivjamle0List)
  │	  │	   │				├──if (tFivjamle0.getCustKind() == "I")
- │	  │	   │				│        └──TFivjamle0Componment.findClientPrivateMap(tFivjamle0)
+ │	  │	   │				│        └──OpenTFivjamle0Componment.findClientPrivateMap(tFivjamle0)
  │	  │	   │				├──if (tFivjamle0.getIsRenew() == Y)
- │	  │	   │				│        └──TFivjamle0Componment.findRenewMap(tFivjamle0, mapClientPrivate)
- │    │    ├── TFivjamle0Componment.findtgTransId(mapClientPrivate, "TRANSATION_ID")
+ │	  │	   │				│        └──OpenTFivjamle0Componment.findRenewMap(tFivjamle0, mapClientPrivate)
+ │    │    ├── OpenTFivjamle0Componment.findTGTransId(mapClientPrivate, "TRANSATION_ID")
+ │    │    ├── OpenTFivjamle0Componment.findTGSourceId(mapClientPrivate, "SOURCE_ID")
+ │    │    ├── OpenTFivjamle0Componment.findTGRoleId(tFivjamle0, mapClientPrivate)
+ │    │    ├── OpenTFivjamle0Componment.applyOpenAmlResultRule(tFivjamle0, mapClientPrivate)
+ │    │    └── OpenTFivjamle0Componment.saveOpenFivjamle0(tFivjamle0, mapClientPrivate) //檢核並寫入 tOpenFivjamle0
  │    └── void resendEFileRelaction()
  componment
- ├── TFivjamle0Componment
+ ├── OpenTFivjamle0Componment
  │     │	└── package com.fubonlife.amlr.common.component;
- │     ├──findClientPrivateMap
- │     │	├── TClientPrivate tClientPrivate = tClientPrivateMapper.selectByPrimaryKey(tFivjamle0.getLyIdNo())
+ │     ├── findClientPrivateMap
+ │     │	├── TClientPrivate tClientPrivate = tOpenClientPrivateMapper.selectByPrimaryKey(tFivjamle0.getLyIdNo())
  │     │	├── create map mapClientPrivate
  │     │	├── mapClientPrivate put tClientPrivate.getUpdatedDate
  │     │	├── mapClientPrivate put tClientPrivate.getUnit
  │     │	└── return mapClientPrivate
- │     └──findRenewMap //renew 件考慮最新關聯
- │     │	├── List<TClientRel> listTClientRel = tClientRelMapper.selectByCinNo(tFivjamle0.getLyIdNo(), tFivjamle0.getCustKind())
+ │     └── findRenewMap //renew 件考慮最新關聯
+ │     │	├── List<TClientRel> listTClientRel = tOpenClientRelMapper.selectByCinNo(tFivjamle0.getLyIdNo(), tFivjamle0.getCustKind())
  │     │	├── for (TClientRel tClientRel : listTClientRel)
  │	   │	├── if (tClientRel.getRelCtype().equals("I"))
- │	   │	│		│		├── TClientPrivate tClientPrivate = tClientPrivateMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
+ │	   │	│		│		├── TClientPrivate tClientPrivate = tOpenClientPrivateMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
  │	   │	│		│		├── thisUpdateDate = tClientPrivate.getUpdatedDate();
  │     │	│		│       └── thisUnit = tClientPrivate.getUnit();
  │     │	│		├── if (tClientRel.getRelCtype().equals("C"))
- │     │	│		│		├──	TClientPublic tClientPublic = tClientPublicMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
+ │     │	│		│		├──	TClientPublic tClientPublic = tOpenClientPublicMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
  │     │	│		│		├── thisUpdateDate = tClientPublic.getUpdatedDate();
  │	   │	│		│       └──	thisUnit = tClientPublic.getUnit()
  │	   │	│		├── if (thisUpdateDate.compareTo(mapClientPrivate.maxUpdateDate) > 0) 
@@ -80,7 +92,63 @@ TClientPrivate.java
  │	   │	│		│		├── mapRenew put thisUnit
  │	   │	│		└── mapRenew put tClientRel.getRelShip()
  │     │	└── return mapClientPrivate 
- │     └──findtgTransId
- │			├── tgTransId = tClientExpandTraanId != null ? tClientExpandTraanId.getFieldValue() : ""
- │			├── mapClientPrivate put tgTransId
- │			└── return mapClientPrivate 
+ │     ├── findTGTransId
+ │	   │	├── TOpenClientExpand tClientExpandTranId = tOpenClientExpandMapper.selectByLabelName(maxCinNo, maxClientType, "TRANSATION_ID")
+ │	   │	├── tgTransId = tClientExpandTranId != null ? tClientExpandTranId.getFieldValue() : ""
+ │	   │	├── mapClientPrivate put tgTransId
+ │	   │	└── return mapClientPrivate 
+ │     ├── findTGSourceId
+ │	   │	├── TOpenClientExpand tClientExpandSourceId = tOpenClientExpandMapper.selectByLabelName(maxCinNo, maxClientType, "SOURCE_ID")
+ │	   │	├── tgSourceId = tClientExpandSourceId != null ? tClientExpandSourceId.getFieldValue() : "";
+ │	   │	├── mapClientPrivate put tgSourceId
+ │	   │	└── return mapClientPrivate 
+ │     ├── findTGRoleId //如果最大的是主檔，保單角色要用保單檔的資訊，否則是用關聯關係表的角色
+ │     │	├── String maxCinNo = mapClientPrivate.get("maxCinNo")
+ │     │	├── String maxClientType = mapClientPrivate.get("maxClientType")
+ │     │	├── if (maxCinNo.equals(tFivjamle0.getLyIdNo()) && maxClientType.equals(tFivjamle0.getCustKind()))
+ │     │	│		├── List<TClientAcc> listTClientAcc = tClientAccMapper.selectByCinNo(maxCinNo, maxClientType, "")
+ │     │	│		├── filter (f.getHoBranch() != null && f.getHoBranch().equals(tFivjamle0.getAcctNo())).findFirst()
+ │     │ 	│		└── if (oTClientAcc.isPresent())
+ │     │  	│				└── tgRoleId = StringUtils.isNotBlank(oTClientAcc.get().getAccName()) ? oTClientAcc.get().getAccName() : ""
+ │     │  	├── mapClientPrivate put ("tgRoleId", tgRoleId)
+ │     │  	└── return mapClientPrivate
+ │     ├── applyOpenAmlResultRule //依返回檔(tOpenAmlResultMapper)規則覆寫資料
+ │     │	├── TAmlResult result = tOpenAmlResultMapper.selectDataBySort(tFivjamle0.getLyIdNo(), mapClientPrivate.get("maxClientType"))
+ │     │	├── String tgUnit = mapClientPrivate.get("tgUnit")
+ │     │	├── if (result != null)
+ │     │	│		├── if ("7".equals(tgUnit))
+ │     │	│		│		├── if (!"7".equals(result.getUnit())) //rule(1): 原本為7，返回檔非7 -> 以返回檔為主
+ │     │	│		│		│		├── mapClientPrivate put ("tgUnit", result.getUnit())
+ │     │	│		│		│		├── mapClientPrivate put ("tgRoleId", result.getRoleId())
+ │     │	│		│		│		├── mapClientPrivate put ("tgTransId", result.getTransId())
+ │     │	│		│		│		├── mapClientPrivate put ("tgSourceId", result.getSourceId())
+ │     │	│		│		│		├── mapClientPrivate put ("tgPolicyNo", extractPolicyNo(result.getAcctNo()))
+ │     │	│		│		│		├── mapClientPrivate put ("write_mk", "Y")
+ │     │	│		│		│		└── mapClientPrivate put ("write_Source", "R")
+ │     │	│		│		└── else //rule(2): 原本為7，返回檔也是7 -> 不補寫，放款計數+1
+ │     │	│		│				├── mapClientPrivate put ("write_mk", "N")
+ │     │	│		│				└── mapClientPrivate put ("isUnitCase4", true)
+ │     │	│		└── else //tgUnit 不為 7
+ │     │	│				├── if ("7".equals(result.getUnit())) //rule(3): 原本非7，返回檔為7 -> 不補寫，放款計數+1
+ │     │	│				│		├── mapClientPrivate put ("write_mk", "N")
+ │     │	│				│		└── mapClientPrivate put ("isUnitCase4", true)
+ │     │	│				└── else if (!tgUnit.equals(result.getUnit())) //rule(4): 皆非7且UNIT不同 -> 以返回檔為主(null轉空字串)
+ │     │	│						├── mapClientPrivate put ("tgUnit", result.getUnit() == null ? "" : result.getUnit())
+ │     │	│						├── mapClientPrivate put ("tgRoleId", result.getRoleId() == null ? "" : result.getRoleId())
+ │     │	│						├── mapClientPrivate put ("tgTransId", result.getTransId() == null ? "" : result.getTransId())
+ │     │	│						├── mapClientPrivate put ("tgSourceId", result.getSourceId() == null ? "" : result.getSourceId())
+ │     │	│						├── mapClientPrivate put ("tgPolicyNo", extractPolicyNo(result.getAcctNo()))
+ │     │	│						├── mapClientPrivate put ("write_mk", "Y")
+ │     │	│						└── mapClientPrivate put ("write_Source", "R")
+ │     │	├── else //返回檔沒資料
+ │     │	│		└── mapClientPrivate put ("write_mk", "Y")
+ │     │	└── return mapClientPrivate
+ │     └── saveOpenFivjamle0 //更新欄位並寫入tOpenFivjamle0
+ │     		├── if (!"N".equals(mapClientPrivate.get("write_mk")))
+ │     		│		├── 更新 tFivjamle0 欄位 (unit, roleId, transId, sourceId)
+ │     		│		├── if ("R".equals(mapClientPrivate.get("write_Source"))) //資料來源若以返回檔為主
+ │     		│		│		└── tFivjamle0.setAcctNo(tgPolicyNo)
+ │     		│		└── if (tOpenFivjamle0Mapper.selectByPrimaryKey(tFivjamle0) == null)
+ │     		│				├── tOpenFivjamle0Mapper.insert(tFivjamle0)
+ │     		│				└── successCnt + 1
+ │     		└── return isSuccess (boolean)
