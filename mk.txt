@@ -51,18 +51,19 @@ OpenTFivjamle0Componment.java
  │	  │	   │				├── tOpenFivjamle0Mapper.selectResendE0MI()
  │	  │	   │				├── tOpenFivjamle0Mapper.selectResendE0MC()
  │	  │	   │				├── 合併兩個撈出的結果到List<TFivjamle0> tFivjamle0List
- │	  │	   │				└──return tFivjamle0List
- │    │    ├── this.findCustKindisI2ClientPrivate(tFivjamle0List)
- │	  │	   │				├──for (TFivjamle0 tFivjamle0 : tFivjamle0List)
- │	  │	   │				├──if (tFivjamle0.getCustKind() == "I")
- │	  │	   │				│        └──OpenTFivjamle0Componment.findClientPrivateMap(tFivjamle0)
- │	  │	   │				├──if (tFivjamle0.getIsRenew() == Y)
- │	  │	   │				│        └──OpenTFivjamle0Componment.findRenewMap(tFivjamle0, mapClientPrivate)
- │    │    ├── OpenTFivjamle0Componment.findTGTransId(mapClientPrivate, "TRANSATION_ID")
- │    │    ├── OpenTFivjamle0Componment.findTGSourceId(mapClientPrivate, "SOURCE_ID")
- │    │    ├── OpenTFivjamle0Componment.findTGRoleId(tFivjamle0, mapClientPrivate)
- │    │    ├── OpenTFivjamle0Componment.applyOpenAmlResultRule(tFivjamle0, mapClientPrivate)
- │    │    └── OpenTFivjamle0Componment.saveOpenFivjamle0(tFivjamle0, mapClientPrivate) //檢核並寫入 tOpenFivjamle0
+ │	  │	   │				└── return tFivjamle0List
+ │	  │	   └──for (TFivjamle0 tFivjamle0 : tFivjamle0List)
+ │    │    		├── this.findCustKind(tFivjamle0List)
+ │	  │	   		│			└── if (tFivjamle0.getCustKind() == "I")
+ │	  │	   		│			        └── OpenTFivjamle0Componment.findClientPrivateMap(tFivjamle0)
+ │    │    		├── this.findRenew(tFivjamle0List)
+ │	  │	   		│			└── if (tFivjamle0.getIsRenew() == Y)
+ │	  │	   		│			        └── OpenTFivjamle0Componment.findRenewMap(tFivjamle0, mapClientPrivate)
+ │    │    		├── OpenTFivjamle0Componment.findTGTransId(mapClientPrivate, "TRANSATION_ID")
+ │    │    		├── OpenTFivjamle0Componment.findTGSourceId(mapClientPrivate, "SOURCE_ID")
+ │    │    		├── OpenTFivjamle0Componment.findTGRoleId(tFivjamle0, mapClientPrivate)
+ │    │    		├── OpenTFivjamle0Componment.applyOpenAmlResultRule(tFivjamle0, mapClientPrivate)
+ │    │    		└── OpenTFivjamle0Componment.saveOpenFivjamle0(tFivjamle0, mapClientPrivate) //檢核並寫入 tOpenFivjamle0
  │    └── void resendEFileRelaction()
  componment
  ├── OpenTFivjamle0Componment
