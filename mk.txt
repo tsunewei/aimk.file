@@ -27,129 +27,146 @@ TClientPrivate.java
 非這清單的程式異動要先問跟說明修改的項目
 
 OpenResendE0A1ServiceImpl.java
-OpenTFivjamle0Componment.java
+OpenTOpenAmleComponment.java
 
 --------------------------------------------------
 【功能需求】 
- ├── class OpenResendE0A1Schedule
- │     ├── package com.fubonlife.amlr.batch.schedule;
- │     └── Annotation：@Slf4j
- ├── resendEFileMain
- │     └── 執行時間: 每天02:00 AM 台北時間
- │     └── interface OpenResendE0A1Service
- ├── resendEFileRelaction 
- │     └── 執行時間: 每天02:00 AM 台北時間
- │     └── interface OpenResendE0A1Service
- service
- ├── OpenResendE0A1Service
- │     └── package com.fubonlife.amlr.common.service
- impl
- ├── OpenResendE0A1ServiceImpl implements OpenResendE0A1Service
- │    ├── void resendEFileMain()
- │    │    ├── List<TFivjamle0> tFivjamle0List = 
- │	  │	   │		this.findtFivjamle0List() //撈取疑似黑名單主檔包含個人/法人
- │	  │	   │				├── tOpenFivjamle0Mapper.selectResendE0MI()
- │	  │	   │				├── tOpenFivjamle0Mapper.selectResendE0MC()
- │	  │	   │				├── 合併兩個撈出的結果到List<TFivjamle0> tFivjamle0List
- │	  │	   │				└── return tFivjamle0List
- │	  │	   └──for (TFivjamle0 tFivjamle0 : tFivjamle0List)
- │    │    		├── this.findCustKind(tFivjamle0List)
- │	  │	   		│			└── if (tFivjamle0.getCustKind() == "I")
- │	  │	   		│			        └── OpenTFivjamle0Componment.findClientPrivateMap(tFivjamle0)
- │    │    		├── this.findRenew(tFivjamle0List)
- │	  │	   		│			└── if (tFivjamle0.getIsRenew() == Y)
- │	  │	   		│			        └── OpenTFivjamle0Componment.findRenewMap(tFivjamle0, mapClientPrivate)
- │    │    		├── OpenTFivjamle0Componment.findTGTransId(mapClientPrivate, "TRANSATION_ID")
- │    │    		├── OpenTFivjamle0Componment.findTGSourceId(mapClientPrivate, "SOURCE_ID")
- │    │    		├── OpenTFivjamle0Componment.findTGRoleId(tFivjamle0, mapClientPrivate)
- │    │    		├── OpenTFivjamle0Componment.applyOpenAmlResultRule(tFivjamle0, mapClientPrivate)
- │    │    		└── OpenTFivjamle0Componment.saveOpenFivjamle0(tFivjamle0, mapClientPrivate) //檢核並寫入 tOpenFivjamle0
- │    └── void resendEFileRelaction()
- componment
- ├── OpenTFivjamle0Componment
- │     │	└── package com.fubonlife.amlr.common.component;
- │     ├── findClientPrivateMap
- │     │	├── TClientPrivate tClientPrivate = tOpenClientPrivateMapper.selectByPrimaryKey(tFivjamle0.getLyIdNo())
- │     │	├── create map mapClientPrivate
- │     │	├── mapClientPrivate put tClientPrivate.getUpdatedDate
- │     │	├── mapClientPrivate put tClientPrivate.getUnit
- │     │	└── return mapClientPrivate
- │     └── findRenewMap //renew 件考慮最新關聯
- │     │	├── List<TClientRel> listTClientRel = tOpenClientRelMapper.selectByCinNo(tFivjamle0.getLyIdNo(), tFivjamle0.getCustKind())
- │     │	├── for (TClientRel tClientRel : listTClientRel)
- │	   │	├── if (tClientRel.getRelCtype().equals("I"))
- │	   │	│		│		├── TClientPrivate tClientPrivate = tOpenClientPrivateMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
- │	   │	│		│		├── thisUpdateDate = tClientPrivate.getUpdatedDate();
- │     │	│		│       └── thisUnit = tClientPrivate.getUnit();
- │     │	│		├── if (tClientRel.getRelCtype().equals("C"))
- │     │	│		│		├──	TClientPublic tClientPublic = tOpenClientPublicMapper.selectByPrimaryKey(tClientRel.getRelCinNo())
- │     │	│		│		├── thisUpdateDate = tClientPublic.getUpdatedDate();
- │	   │	│		│       └──	thisUnit = tClientPublic.getUnit()
- │	   │	│		├── if (thisUpdateDate.compareTo(mapClientPrivate.maxUpdateDate) > 0) 
- │	   │	│		│		├── create map mapRenew
- │	   │	│		│		├── mapRenew put thisUpdateDate
- │	   │	│		│		├── mapRenew put tClientRel.getRelCinNo()
- │	   │	│		│		├── mapRenew put tClientRel.getRelCtype()
- │	   │	│		│		├── mapRenew put thisUnit
- │	   │	│		└── mapRenew put tClientRel.getRelShip()
- │     │	└── return mapClientPrivate 
- │     ├── findTGTransId
- │	   │	├── TOpenClientExpand tClientExpandTranId = tOpenClientExpandMapper.selectByLabelName(maxCinNo, maxClientType, "TRANSATION_ID")
- │	   │	├── tgTransId = tClientExpandTranId != null ? tClientExpandTranId.getFieldValue() : ""
- │	   │	├── mapClientPrivate put tgTransId
- │	   │	└── return mapClientPrivate 
- │     ├── findTGSourceId
- │	   │	├── TOpenClientExpand tClientExpandSourceId = tOpenClientExpandMapper.selectByLabelName(maxCinNo, maxClientType, "SOURCE_ID")
- │	   │	├── tgSourceId = tClientExpandSourceId != null ? tClientExpandSourceId.getFieldValue() : "";
- │	   │	├── mapClientPrivate put tgSourceId
- │	   │	└── return mapClientPrivate 
- │     ├── findTGRoleId //如果最大的是主檔，保單角色要用保單檔的資訊，否則是用關聯關係表的角色
- │     │	├── String maxCinNo = mapClientPrivate.get("maxCinNo")
- │     │	├── String maxClientType = mapClientPrivate.get("maxClientType")
- │     │	├── if (maxCinNo.equals(tFivjamle0.getLyIdNo()) && maxClientType.equals(tFivjamle0.getCustKind()))
- │     │	│		├── List<TClientAcc> listTClientAcc = tClientAccMapper.selectByCinNo(maxCinNo, maxClientType, "")
- │     │	│		├── filter (f.getHoBranch() != null && f.getHoBranch().equals(tFivjamle0.getAcctNo())).findFirst()
- │     │ 	│		└── if (oTClientAcc.isPresent())
- │     │  	│				└── tgRoleId = StringUtils.isNotBlank(oTClientAcc.get().getAccName()) ? oTClientAcc.get().getAccName() : ""
- │     │  	├── mapClientPrivate put ("tgRoleId", tgRoleId)
- │     │  	└── return mapClientPrivate
- │     ├── applyOpenAmlResultRule //依返回檔(tOpenAmlResultMapper)規則覆寫資料
- │     │	├── TAmlResult result = tOpenAmlResultMapper.selectDataBySort(tFivjamle0.getLyIdNo(), mapClientPrivate.get("maxClientType"))
- │     │	├── String tgUnit = mapClientPrivate.get("tgUnit")
- │     │	├── if (result != null)
- │     │	│		├── if ("7".equals(tgUnit))
- │     │	│		│		├── if (!"7".equals(result.getUnit())) //rule(1): 原本為7，返回檔非7 -> 以返回檔為主
- │     │	│		│		│		├── mapClientPrivate put ("tgUnit", result.getUnit())
- │     │	│		│		│		├── mapClientPrivate put ("tgRoleId", result.getRoleId())
- │     │	│		│		│		├── mapClientPrivate put ("tgTransId", result.getTransId())
- │     │	│		│		│		├── mapClientPrivate put ("tgSourceId", result.getSourceId())
- │     │	│		│		│		├── mapClientPrivate put ("tgPolicyNo", extractPolicyNo(result.getAcctNo()))
- │     │	│		│		│		├── mapClientPrivate put ("write_mk", "Y")
- │     │	│		│		│		└── mapClientPrivate put ("write_Source", "R")
- │     │	│		│		└── else //rule(2): 原本為7，返回檔也是7 -> 不補寫，放款計數+1
- │     │	│		│				├── mapClientPrivate put ("write_mk", "N")
- │     │	│		│				└── mapClientPrivate put ("isUnitCase4", true)
- │     │	│		└── else //tgUnit 不為 7
- │     │	│				├── if ("7".equals(result.getUnit())) //rule(3): 原本非7，返回檔為7 -> 不補寫，放款計數+1
- │     │	│				│		├── mapClientPrivate put ("write_mk", "N")
- │     │	│				│		└── mapClientPrivate put ("isUnitCase4", true)
- │     │	│				└── else if (!tgUnit.equals(result.getUnit())) //rule(4): 皆非7且UNIT不同 -> 以返回檔為主(null轉空字串)
- │     │	│						├── mapClientPrivate put ("tgUnit", result.getUnit() == null ? "" : result.getUnit())
- │     │	│						├── mapClientPrivate put ("tgRoleId", result.getRoleId() == null ? "" : result.getRoleId())
- │     │	│						├── mapClientPrivate put ("tgTransId", result.getTransId() == null ? "" : result.getTransId())
- │     │	│						├── mapClientPrivate put ("tgSourceId", result.getSourceId() == null ? "" : result.getSourceId())
- │     │	│						├── mapClientPrivate put ("tgPolicyNo", extractPolicyNo(result.getAcctNo()))
- │     │	│						├── mapClientPrivate put ("write_mk", "Y")
- │     │	│						└── mapClientPrivate put ("write_Source", "R")
- │     │	├── else //返回檔沒資料
- │     │	│		└── mapClientPrivate put ("write_mk", "Y")
- │     │	└── return mapClientPrivate
- │     └── saveOpenFivjamle0 //更新欄位並寫入tOpenFivjamle0
- │     		├── if (!"N".equals(mapClientPrivate.get("write_mk")))
- │     		│		├── 更新 tFivjamle0 欄位 (unit, roleId, transId, sourceId)
- │     		│		├── if ("R".equals(mapClientPrivate.get("write_Source"))) //資料來源若以返回檔為主
- │     		│		│		└── tFivjamle0.setAcctNo(tgPolicyNo)
- │     		│		└── if (tOpenFivjamle0Mapper.selectByPrimaryKey(tFivjamle0) == null)
- │     		│				├── tOpenFivjamle0Mapper.insert(tFivjamle0)
- │     		│				└── successCnt + 1
- │     		└── return isSuccess (boolean)
+
+┌── OpenResendE0A1Schedule
+│   ├── package com.fubonlife.amlr.batch.schedule
+│   ├── Annotation：@Slf4j
+│   ├── resendEFileMain
+│   │   ├── 目標執行時間：每天 02:00 AM 台北時間
+│   │   └── 呼叫 OpenResendE0A1Service.resendEFileMain()
+│   └── resendEFileRelaction
+│       ├── 執行時間：每天 02:00 AM 台北時間
+│       └── 呼叫 OpenResendE0A1Service.resendEFileRelaction()
+│
+├── OpenResendE0A1Service
+│   └── package com.fubonlife.amlr.common.service
+│
+├── OpenResendE0A1ServiceImpl implements OpenResendE0A1Service
+│   ├── void resendEFileMain()
+│   │   ├── List<TOpenAmle> listTOpenAmle = tOpenAmlEComponent.findClient2Map()
+│   │   ├── 若 listTOpenAmle 為空，記錄訊息後結束
+│   │   └── for (TOpenAmle entityTOpenAmle : listTOpenAmle)
+│   │       ├── this.findCustKind(entityTOpenAmle)
+│   │       ├── this.findRenew(entityTOpenAmle, mapClientPrivate)
+│   │       ├── openResendE0A1Componment.findTGTransId(
+│   │       │       mapClientPrivate, "TRANSATION_ID")
+│   │       ├── openResendE0A1Componment.findTGSourceId(
+│   │       │       mapClientPrivate, "SOURCE_ID")
+│   │       ├── openResendE0A1Componment.findTGRoleId(
+│   │       │       entityTOpenAmle, mapClientPrivate)
+│   │       ├── openResendE0A1Componment.applyOpenAmlResultRule(
+│   │       │       entityTOpenAmle, mapClientPrivate)
+│   │       ├── 若 isUnitCase4 為 true，unitCase4Cnt + 1
+│   │       └── 若 tOpenAmlEComponent.createEfile(
+│   │               entityTOpenAmle, mapClientPrivate) 成功，successCnt + 1
+│   │
+│   ├── findCustKind(entityTOpenAmle)
+│   │   ├── custKind 為 "I"
+│   │   │   └── openResendE0A1Componment.findClientPrivateMap(entityTOpenAmle)
+│   │   ├── custKind 為 "C"
+│   │   │   └── openResendE0A1Componment.findClientPublicMap(entityTOpenAmle)
+│   │   ├── mapClientPrivate put ("maxCinNo", entityTOpenAmle.getLyIdNo())
+│   │   ├── mapClientPrivate put ("maxClientType", entityTOpenAmle.getCustKind())
+│   │   └── return mapClientPrivate
+│   │
+│   ├── findRenew(entityTOpenAmle, mapClientPrivate)
+│   │   ├── 若 entityTOpenAmle.getIsRenew() 為 "Y"
+│   │   │   └── openResendE0A1Componment.findRenewMap(
+│   │   │           entityTOpenAmle, mapClientPrivate)
+│   │   └── 否則 return mapClientPrivate
+│   │
+│   └── void resendEFileRelaction()
+│       ├── List<TOpenAmle> listTOpenAmle = tOpenAmlEComponent.findRelaction2Map()
+│       └── for (TOpenAmle entityTOpenAmle : listTOpenAmle)
+│
+├── TOpenAmlEComponent
+│   ├── package com.fubonlife.amlr.common.component
+│   ├── findClient2Map()
+│   │   ├── 建立 List<TOpenAmle> listTOpenAmle
+│   │   ├── tOpenAmleMapper.selectResendE0MI()
+│   │   ├── tOpenAmleMapper.selectResendE0MC()
+│   │   ├── 合併兩個查詢結果至 listTOpenAmle
+│   │   └── return listTOpenAmle
+│   │
+│   └── saveOpenFivjamle0(entityTOpenAmle, mapClientPrivate)
+│   │   ├── 若 write_mk 為 "N"，return false
+│   │   ├── 更新 entityTOpenAmle 的 unit、roleId、transId、sourceId
+│   │   ├── 若 write_Source 為 "R"
+│   │   │   └── entityTOpenAmle.setAcctNo(tgPolicyNo)
+│   │   ├── 若 tOpenAmleMapper.selectByPrimaryKey(entityTOpenAmle) 不為 null
+│   │   │   └── return false
+│   │   ├── tOpenAmleMapper.insertReEFile(entityTOpenAmle)
+│   │   ├── 新增筆數不為 1 時拋出例外
+│   │   └── return true
+│   └── findClient2Map()
+│      	├── 建立 List<TOpenAmle> listTOpenAmle
+│      	├── tOpenAmleMapper.selectResendE0MI_REL()
+│      	└── return listTOpenAmle
+│
+└── OpenResendE0A1Componment
+    ├── package com.fubonlife.amlr.common.component
+    │
+    ├── findClientPrivateMap(entyTOpenAmle)
+    │   ├── tClientPrivateMapper.selectByPrimaryKey(entyTOpenAmle.getLyIdNo())
+    │   ├── 建立 mapClientPrivate
+    │   ├── 放入 updatedDate、unit、tgUnit
+    │   └── return mapClientPrivate
+    │
+    ├── findClientPublicMap(entityTOpenAmle)
+    │   ├── tClientPublicMapper.selectByPrimaryKey(entityTOpenAmle.getLyIdNo())
+    │   ├── 建立 mapClientPublic
+    │   ├── 放入 updatedDate、unit、tgUnit
+    │   └── return mapClientPublic
+    │
+    ├── findRenewMap(entityTOpenAmle, mapClientPrivate)
+    │   ├── tClientRelMapper.selectByCinNo(
+    │   │       entityTOpenAmle.getLyIdNo(), entityTOpenAmle.getCustKind())
+    │   ├── for (TOpenClientRel tClientRel : listTClientRel)
+    │   │   ├── relCtype 為 "I"
+    │   │   │   └── 從 tClientPrivateMapper 查詢更新日期及 unit
+    │   │   ├── relCtype 為 "C"
+    │   │   │   └── 從 tClientPublicMapper 查詢更新日期及 unit
+    │   │   └── 若 thisUpdateDate 晚於 maxUpdateDate
+    │   │       ├── 建立 mapRenew，放入日期、關聯人編號、類型、unit、關係
+    │   │       └── 更新 mapClientPrivate 的 maxUpdateDate、mapRenew、
+    │   │           maxCinNo、maxClientType、tgUnit
+    │   └── return mapClientPrivate
+    │
+    ├── findTGTransId(mapClientPrivate, labelName)
+    │   ├── 以 maxCinNo、maxClientType、labelName 查詢 tClientExpandMapper
+    │   ├── 將查詢值放入 mapClientPrivate 的 labelName 與 tgTransId
+    │   └── return mapClientPrivate
+    │
+    ├── findTGSourceId(mapClientPrivate, labelName)
+    │   ├── 以 maxCinNo、maxClientType、labelName 查詢 tClientExpandMapper
+    │   ├── 將查詢值放入 mapClientPrivate 的 labelName 與 tgSourceId
+    │   └── return mapClientPrivate
+    │
+    ├── findTGRoleId(entityTOpenAmle, mapClientPrivate)
+    │   ├── 若最新資料為主檔
+    │   │   └── 依 maxCinNo、maxClientType、acctNo 查詢保單角色
+    │   ├── 否則使用 mapRenew 的 relShip
+    │   ├── mapClientPrivate put ("tgRoleId", tgRoleId)
+    │   └── return mapClientPrivate
+    │
+    └── applyOpenAmlResultRule(entityTOpenAmle, mapClientPrivate)
+        ├── tOpenAmlResultMapper.selectDataBySort(
+        │       entityTOpenAmle.getLyIdNo(), maxClientType)
+        ├── 若返回檔無資料
+        │   └── mapClientPrivate put ("write_mk", "Y")
+        ├── 若原 tgUnit 為 "7"
+        │   ├── 返回檔 unit 非 "7"
+        │   │   └── 以返回檔覆寫欄位，write_mk = "Y"，write_Source = "R"
+        │   └── 返回檔 unit 為 "7"
+        │       └── write_mk = "N"，isUnitCase4 = true
+        ├── 若原 tgUnit 非 "7"
+        │   ├── 返回檔 unit 為 "7"
+        │   │   └── write_mk = "N"，isUnitCase4 = true
+        │   └── 返回檔 unit 非 "7" 且與原 unit 不同
+        │       └── 以返回檔覆寫欄位，null 轉空字串，
+        │           write_mk = "Y"，write_Source = "R"
+        └── return mapClientPrivate
