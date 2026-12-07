@@ -14,6 +14,14 @@ long startTime = generalComponent.StartLog("<< " + functionName + " >> -start");
 所有 Controller Method 執行結束時皆需：
 
 generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
+
+Annotation：@Slf4j
+--------------------------------------------------
+【測試規則】
+1.每一次的修改都要執行回歸測試驗證【測試驗證】
+2.修改後的測試不可自行調整驗證項目
+2.需完整通過測試未通過需要提供不成功原因
+
 --------------------------------------------------
 【可修改清單】 
 1.修改前要先列出本次修改的項目與說明
@@ -43,7 +51,6 @@ com\fubonlife\amlr\api\controller\OpenDFileControllerTest.java
 
 ┌── OpenDFileController
 │   ├── com.fubonlife.amlr.api.controller
-│   ├── Annotation：@Slf4j
 │   ├── @RequestMapping(value = "/api/open/dfile")
 │   ├── @Api(tags = "opendfile", description = "dfile 操作")
 │   ├── findDfile(@RequestBody DFile dFile, HttpServletRequest request)
@@ -71,8 +78,8 @@ com\fubonlife\amlr\api\controller\OpenDFileControllerTest.java
 │   ├── package com.fubonlife.amlr.common.component
 │   ├── verifyTypeInput
 │   │   ├──	將mapDFile轉成一個 listDFile，符合isValidSubLoopMiss 需要的list 傳入
-│   │   ├── apiComponent.isValidMiss(columnMiss, listDFile) //檢查欄位json 是不是有傳入
-│   │   ├── apiComponent.isValidEmpty(columnMiss, listDFile) //檢查欄位json 是不是為空值
+│   │   ├── apiComponent.isValidMiss(column, listDFile) //檢查欄位json 是不是有傳入
+│   │   ├── apiComponent.isValidEmpty(column, listDFile) //檢查欄位json 是不是為空值
 
 --------------------------------------------------
 【測試驗證】
