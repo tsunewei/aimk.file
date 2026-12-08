@@ -47,6 +47,8 @@ request_parameter:
   idNo: string
   custKind: string
   isRead: string
+  proDate: string
+  totRate: string 
 
 function_requirement:
 
@@ -119,23 +121,23 @@ function_requirement:
 
           - switch:
               PF1:
-                - openopenAmlFComponment.verifyTypeInput(mapOpenAmlF, PF1, openAmlFColumnPf1)
+                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, PF1, openAmlFColumnPf1)
 
               LF2:
-                - openopenAmlFComponment.verifyTypeInput(mapOpenAmlF, LF2, openAmlFColumnLf2)
+                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, LF2, openAmlFColumnLf2)
 
               LF3:
-                - openopenAmlFComponment.verifyTypeInput(mapOpenAmlF, LF3, openAmlFColumnLf3)
+                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, LF3, openAmlFColumnLf3)
 
               LF4:
-                - openopenAmlFComponment.verifyTypeInput(mapOpenAmlF, LF4, openAmlFColumnLf4)
+                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, LF4, openAmlFColumnLf4)
 
           - return retCode
 
-      findopenAmlF2Json:
+      findOpenAmlF2Json:
         logic:
           - |
-            tOpenAmldMapper.selectApi(
+            tOpenAmlFMapper.selectApi(
               unit,
               roleID,
               transId,
@@ -145,7 +147,7 @@ function_requirement:
               isRead
             )
 
-  OpenopenAmlFComponment:
+  OpenAmlFComponment:
     package: com.fubonlife.amlr.common.component
 
     methods:
@@ -182,7 +184,63 @@ function_requirement:
         - 傳入值不為 null 時加入查詢條件
         - 傳入值為 null 時忽略該條件
         - Oracle SQL 語法實作
+  
+  OpenAmlFModel.java:
+	  package: com.fubonlife.amlr.common.model.aml
+	  type: object
+	  required:
+		- callType
+	  properties:
+		callType:
+		  type: string
+		  description: 呼叫類別
+		  example: QUERY
 
+		unit:
+		  type: string
+		  description: 查詢單位
+		  example: AML
+
+		roleID:
+		  type: string
+		  description: 保單角色
+		  example: INSURED
+
+		transId:
+		  type: string
+		  description: AML交易序號
+		  example: AML202412010001
+
+		sourceId:
+		  type: string
+		  description: 查詢來源
+		  example: FUBON_APP
+
+		idNo:
+		  type: string
+		  description: 身份證／護照號碼
+		  example: A123456789
+
+		custKind:
+		  type: string
+		  description: 身份別
+		  example: P
+
+		isRead:
+		  type: string
+		  description: 是否讀取過
+		  example: Y
+		  
+		proDate:
+		  type: string
+		  description: 中介檔建立日期
+		  example: 1151208
+
+		totRate:
+		  type: string
+		  description: AML總評級
+		  example: H
+  
 test_validation:
 
   OpenopenAmlFControllerTest:
@@ -211,7 +269,7 @@ test_validation:
       - name: verifyLf4Case
         callType: LF4
 
-  OpenopenAmlFComponmentTest:
+  openAmlFComponmentTest:
     package: com.fubonlife.amlr.api.component
 
     test_case:
