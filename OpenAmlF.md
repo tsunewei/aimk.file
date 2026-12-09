@@ -1,7 +1,7 @@
 technology:
   language: Java 17
   framework: Spring Boot 2
-  database: Oracle
+  database: Microsoft SQL Server
   orm: MyBatis
   service_type: API
 
@@ -18,10 +18,12 @@ common_rule:
       generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
 
 test_rule:
-  - 每一次修改都必須執行回歸測試驗證
+  - 修改 API 程式後，需要動服務確認 service 正常
+  - 測試失敗時需提供失敗原因
+  - code review 需檢查全部相關邏輯是否符合規格
+  - 每次修改後必須執行回歸測試
   - 修改後不可自行調整測試驗證項目
   - 所有測試需完整通過
-  - 若測試未通過需提供失敗原因
 
 modifiable_files:
   allowed:
@@ -29,26 +31,30 @@ modifiable_files:
     - com/fubonlife/amlr/common/service/OpenAmlFService.java
     - com/fubonlife/amlr/common/service/impl/OpenAmlFServiceImpl.java
     - com/fubonlife/amlr/common/component/OpenAmlFComponment.java
-    - com/fubonlife/amlr/common/model/aml/OpenAmlF.java
+    - com/fubonlife/amlr/common/model/aml/OpenAmlFModel.java
     - com/fubonlife/amlr/api/controller/OpenAmlFControllerTest.java
     - com/fubonlife/amlr/api/service/OpenAmlFServiceImplTest.java
+	- com/fubonlife/amlr/api/compoment/OpenAmlFComponmentTest.java
+	- com/fubonlife/amlr/common/mapper/mssql/dbamlr/TOpenAmlfMapper
+	- resources/mapper/mssql/dbamlr/TOpenAmlfMapper.xml
 
   restriction:
-    - 修改前需先列出本次修改項目與說明
-    - 非允許清單內檔案不得修改
-    - 需先取得確認後方可修改非允許清單檔案
+    - 修改可以修改清單的程式碼前要把本次預計修改的部分列出並說明
+	- 絕對不允許自行刪除必須詢問
+    - 非允許清單內的檔案不得修改
+    - 修改非允許清單內的檔案前，需先取得確認
 
 request_parameter:
   callType: string
   unit: string
-  roleID: string
+  roleId: string
   transId: string
   sourceId: string
   idNo: string
   custKind: string
   isRead: string
   proDate: string
-  totRate: string 
+  totRate: string
 
 function_requirement:
 
@@ -62,231 +68,210 @@ function_requirement:
     method:
       name: findAmlF
       parameter:
-        - "@RequestBody OpenAmlF openAmlF"
+        - "@RequestBody OpenAmlFModel openAmlF"
         - HttpServletRequest request
 
       flow:
-        - mapOpenAmlF = generalComponent.convertDtoToMap(openAmlF)
-        - retCode = openAmlFService.verifyApiRequestFormate(mapOpenAmlF)
-
-        - condition:
-            if: retCode[0] == "9999"
-            then:
-              - jsonCode = apiComponent.returnJsonCode(retCode)
-
-        - condition:
-            else:
-              - openAmlFService.findopenAmlF2Json(mapOpenAmlF)
+        - 記錄開始日誌
+        - 將 openAmlF 轉為 mapOpenAmlF
+        - 呼叫 openAmlFService.verifyApiRequestFormate(mapOpenAmlF)
+        - 若回傳代碼為 9999，呼叫 apiComponent.returnJsonCode(retCode)
+        - 若檢核通過，呼叫 openAmlFService.findOpenAmLF(mapOpenAmlF)
+        - 回傳查詢結果
+        - 記錄結束日誌
 
   OpenAmlFService:
     package: com.fubonlife.amlr.common.service
+    methods:
+      - verifyApiRequestFormate
+      - findOpenAmLF
 
   OpenAmlFServiceImpl:
     package: com.fubonlife.amlr.common.service.impl
     implements:
-      - openAmlFService
+      - OpenAmlFService
 
     properties:
-      - "@Value('${openAmlF.column.pf1}')"
-      - private String openAmlFColumnPf1
-
-      - "@Value('${openAmlF.column.lf2}')"
-      - private String openAmlFColumnLf2
-
-      - "@Value('${openAmlF.column.lf3}')"
-      - private String openAmlFColumnLf3
-
-      - "@Value('${openAmlF.column.lf4}')"
-      - private String openAmlFColumnLf4
+      - openAmlFColumnPf7: "${openAmlF.column.pf7}"
+      - openAmlFColumnLf8: "${openAmlF.column.lf8}"
+      - openAmlFColumnLf9: "${openAmlF.column.lf9}"
+      - openAmlFColumnLf10: "${openAmlF.column.lf10}"
 
     methods:
-
       verifyApiRequestFormate:
         return_type: String[]
         logic:
-          - ret[0] = OpenApiJsonCodeType.SUCCESS.code
-          - ret[1] = OpenApiJsonCodeType.SUCCESS.message
-
-          - condition:
-              if: isValidCallTypeJson(mapOpenAmlF)
-              then:
-                - ret[0] = OpenApiJsonCodeType.FAILED.code
-                - ret[1] = OpenApiJsonCodeType.FAILED.message
+          - 初始結果為 OpenApiJsonCodeType.SUCCESS
+          - 呼叫 isValidCallTypeJson(mapOpenAmlF)
+          - 依 isValidCallTypeJson 的回傳結果回傳檢核代碼及訊息
 
       isValidCallTypeJson:
         return_type: String[]
+        return_format:
+          - 代碼
+          - 訊息
 
         logic:
-          - type = mapOpenAmlF.callType
+          - 從 mapOpenAmlF 取得 callType
+          - 依 callType 選擇對應的必要欄位設定
+          - 呼叫 openAmlFComponment.verifyTypeInput
+          - 檢核通過時回傳 SUCCESS 代碼與訊息
+          - 檢核失敗時回傳 FAILED 代碼與訊息
 
-          - switch:
-              PF1:
-                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, PF1, openAmlFColumnPf1)
+        switch:
+          PF7: openAmlFColumnPf7
+          LF8: openAmlFColumnLf8
+          LF9: openAmlFColumnLf9
+          LF10: openAmlFColumnLf10
 
-              LF2:
-                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, LF2, openAmlFColumnLf2)
-
-              LF3:
-                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, LF3, openAmlFColumnLf3)
-
-              LF4:
-                - openAmlFComponment.verifyTypeInput(mapOpenAmlF, LF4, openAmlFColumnLf4)
-
-          - return retCode
-
-      findOpenAmlF2Json:
+      findOpenAmLF:
         logic:
-          - |
-            tOpenAmlFMapper.selectApi(
-              unit,
-              roleID,
-              transId,
-              sourceId,
-              idNo,
-              custKind,
-              isRead
-            )
+          - 使用以下 9 個參數呼叫 TOpenAmlfMapper.selectApiOpenAmlF：
+          - unit
+          - roleId
+          - transId
+          - sourceId
+          - idNo
+          - custKind
+          - isRead
+          - proDate
+          - totRate
 
   OpenAmlFComponment:
     package: com.fubonlife.amlr.common.component
 
     methods:
-
       verifyTypeInput:
+        return_type: boolean
         logic:
-          - 將 mapOpenAmlF 轉換為 listopenAmlF
-          - apiComponent.isValidMiss(column, listopenAmlF)
-          - apiComponent.isValidEmpty(column, listopenAmlF)
+          - 將 mapOpenAmlF 轉為 List<Map<String, Object>>
+          - 呼叫 apiComponent.isValidMiss 檢查必要欄位是否存在
+          - 呼叫 apiComponent.isValidEmpty 檢查必要欄位是否為空
+          - 必要欄位缺少或為空時回傳 true
+          - 必要欄位存在且不為空時回傳 false
 
-  TOpenAmldMapper:
+  TOpenAmlfMapper:
     method:
-      - selectApi
+      name: selectApiOpenAmlF
+      parameters:
+        - unit
+        - roleId
+        - transId
+        - sourceId
+        - idNo
+        - custKind
+        - isRead
+        - proDate
+        - totRate
 
-  TOpenAmldMapperXml:
-    mapper: TOpenAmldMapper.xml
-    sql_id: selectApi
+  TOpenAmlfMapperXml:
+    mapper: TOpenAmlfMapper.xml
+    sql_id: selectApiOpenAmlF
 
     sql_requirement:
-      table: t_open_amld
-      select:
-        - all_columns
+      database: Microsoft SQL Server
+      table: T_OPEN_AMLF
+      select: all_columns
 
-      where:
-        unit: optional
-        roleID: optional
-        transId: optional
-        sourceId: optional
-        idNo: optional
-        custKind: optional
-        isRead: optional
+      optional_conditions:
+        - unit
+        - roleId
+        - transId
+        - sourceId
+        - idNo
+        - custKind
+        - isRead
+        - proDate
+        - totRate
 
-      rule:
-        - 傳入值不為 null 時加入查詢條件
-        - 傳入值為 null 時忽略該條件
-        - Oracle SQL 語法實作
-  
-  OpenAmlFModel.java:
-	  package: com.fubonlife.amlr.common.model.aml
-	  type: object
-	  required:
-		- callType
-	  properties:
-		callType:
-		  type: string
-		  description: 呼叫類別
-		  example: QUERY
+      rules:
+        - 傳入值不為 null 時加入對應查詢條件
+        - 傳入值為 null 時忽略對應查詢條件
+        - 使用 Microsoft SQL Server 相容語法
 
-		unit:
-		  type: string
-		  description: 查詢單位
-		  example: AML
+  OpenAmlFModel:
+    package: com.fubonlife.amlr.common.model.aml
+    required:
+      - callType
 
-		roleID:
-		  type: string
-		  description: 保單角色
-		  example: INSURED
+    properties:
+      callType:
+        type: string
+        description: 呼叫類別
+        example: PF7
 
-		transId:
-		  type: string
-		  description: AML交易序號
-		  example: AML202412010001
+      unit:
+        type: string
+        description: 查詢單位
+        example: AML
 
-		sourceId:
-		  type: string
-		  description: 查詢來源
-		  example: FUBON_APP
+      roleId:
+        type: string
+        description: 保單角色
+        example: INSURED
 
-		idNo:
-		  type: string
-		  description: 身份證／護照號碼
-		  example: A123456789
+      transId:
+        type: string
+        description: AML交易序號
+        example: AML202412010001
 
-		custKind:
-		  type: string
-		  description: 身份別
-		  example: P
+      sourceId:
+        type: string
+        description: 查詢來源
+        example: FUBON_APP
 
-		isRead:
-		  type: string
-		  description: 是否讀取過
-		  example: Y
-		  
-		proDate:
-		  type: string
-		  description: 中介檔建立日期
-		  example: 1151208
+      idNo:
+        type: string
+        description: 身份證／護照號碼
+        example: A123456789
 
-		totRate:
-		  type: string
-		  description: AML總評級
-		  example: H
-  
+      custKind:
+        type: string
+        description: 身份別
+        example: P
+
+      isRead:
+        type: string
+        description: 是否讀取過
+        example: Y
+
+      proDate:
+        type: string
+        description: 中介檔建立日期
+        example: "1151208"
+
+      totRate:
+        type: string
+        description: AML總評級
+        example: H
+
 test_validation:
-
-  OpenopenAmlFControllerTest:
+  OpenAmlFControllerTest:
     package: com.fubonlife.amlr.api.controller
+    test_cases:
+      - 使用完整參數，驗證 DTO 轉 Map、檢核成功及回傳查詢結果
+      - 檢核回傳 9999 時回傳錯誤，且不執行查詢
+      - 成功與失敗時皆記錄結束日誌
 
-    test_case:
-      - name: findopenAmlFCall
-        description: 使用完整傳入參數呼叫 API 並驗證成功回應
-
-  openAmlFServiceImplTest:
+  OpenAmlFServiceImplTest:
     package: com.fubonlife.amlr.api.service
+    test_cases:
+      - 驗證 PF7、LF8、LF9、LF10 分別使用對應欄位設定
+      - 各 callType 的必要欄位檢核成功及失敗時，分別回傳 0000 與 9999
+      - callType 缺少、型別錯誤、空白或不支援時回傳 9999
+      - 驗證 9 個查詢參數正確傳入 mapper，並回傳查詢結果
+      - 驗證未提供的查詢參數以 null 傳入 mapper
 
-    test_case:
-      - name: verifyApiRequestFormateCall
-        description: 驗證 callType 對應至正確 switch case
+  OpenAmlFComponmentTest:
+    package: com.fubonlife.amlr.api.compoment
+    test_cases:
+      - 各 callType 的必要欄位均存在且有值時回傳 false
+      - 各必要欄位缺少、為 null、空字串或空白時回傳 true
+      - 各必要欄位為字串 "null" 時回傳 true
 
-      - name: verifyPf1Case
-        callType: PF1
-
-      - name: verifyLf2Case
-        callType: LF2
-
-      - name: verifyLf3Case
-        callType: LF3
-
-      - name: verifyLf4Case
-        callType: LF4
-
-  openAmlFComponmentTest:
-    package: com.fubonlife.amlr.api.component
-
-    test_case:
-
-      - name: verifyTypeInputSuccess
-        description: 必要欄位(callType、unit)存在時回傳 false
-
-      - name: verifyTypeInputMissingUnit
-        description: 缺少 unit 時回傳 true
-
-      - name: verifyTypeInputOnlyCheckExistence
-        description: 僅驗證欄位存在與否，不驗證內容
-
-      - name: verifyTypeInputEmptyString
-        description: 欄位值為空字串仍視為存在
-        expected: false
-
-      - name: verifyTypeInputNullValue
-        description: 欄位值為 null，但欄位存在仍視為存在
-        expected: false
+code_review:
+  OpenAmlFController:
+    - 將傳入 JSON 資料轉為 Map
+    - 呼叫 verifyApiRequestFormate 檢核傳入資料
+    - 檢核代碼為 9999 時回傳錯誤代碼
+    - 檢核通過時查詢資料庫
