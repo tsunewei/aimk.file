@@ -1,121 +1,230 @@
-【技術架構】
-語言: java 17
-框架: spring boot 2
-DB: Oracle
-SQL: MyBate
-服務: API
---------------------------------------------------
-【共通規則】
-所有 Controller Method 執行前皆需：
+technology:
+  language: Java
+  framework: Spring Boot
+  orm: MyBatis
+  service_type: API
+  database:
+    expected: Oracle
+    mapper_package: com.fubonlife.amlr.common.mapper.mssql.dbamlr
+    note: 實際資料庫連線與 SQL 相容性需依部署環境確認
 
-String functionName = new Throwable().getStackTrace()[0].getMethodName();
-long startTime = generalComponent.StartLog("<< " + functionName + " >> -start");
+common_rule:
+  controller:
+    annotation:
+      - "@Slf4j"
+    start_log: |
+      String functionName = new Throwable().getStackTrace()[0].getMethodName();
+      long startTime = generalComponent.StartLog("<< " + functionName + " >> -start");
+    end_log: |
+      generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
+    end_log_execution: finally
 
-所有 Controller Method 執行結束時皆需：
+test_rule:
+  - 修改 API 程式後需動服務並確認正常
+  - 修改後需執行回歸測試
+  - 不自行調整既有測試驗證項目
+  - 所有測試需完整通過
+  - 測試未通過時需列出原因
 
-generalComponent.EndLog("<< " + functionName + " >> -end", startTime);
+request_parameter:
+  callType: string
+  unit: string
+  roleID: string
+  transId: string
+  sourceId: string
+  idNo: string
+  custKind: string
+  isRead: string
 
-Annotation：@Slf4j
---------------------------------------------------
-【測試規則】
-1.每一次的修改都要執行回歸測試驗證【測試驗證】
-2.修改後的測試不可自行調整驗證項目
-2.需完整通過測試未通過需要提供不成功原因
+function_requirement:
+  OpenAmlDController:
+    package: com.fubonlife.amlr.api.controller
+    request_mapping: /api/open/amld
+    swagger:
+      tag: opendfile
+      description: dfile 操作
+    method:
+      name: findAmlD
+      http_method: POST
+      parameters:
+        - "@RequestBody OpenAmlDModel openAmlD"
+        - HttpServletRequest request
+      flow:
+        - "mapOpenAmlD = generalComponent.convertDtoToMap(openAmlD)"
+        - "retCode = openDFileService.verifyApiRequestFormate(mapOpenAmlD)"
+        - condition:
+            if: 'retCode[0] == "9999"'
+            then:
+              - return apiComponent.returnJsonCode(retCode)
+            else:
+              - return ResponseEntity.ok(openDFileService.findOpenAmlD(mapOpenAmlD))
+        - 在 finally 執行結束日誌
+      response:
+        validation_error:
+          http_status: 200
+          body: ApiResponseDto，包含 retCode 的代碼與訊息
+        success:
+          http_status: 200
+          body: D 檔查詢結果清單
 
---------------------------------------------------
-【可修改清單】 
-1.修改前要先列出本次修改的項目與說明
-2.非以下程式清單修改前須提出詢問確認不可自行修改
+  OpenAmlDService:
+    package: com.fubonlife.amlr.common.service
+    methods:
+      - "String[] verifyApiRequestFormate(Map<String, Object> mapDFile)"
+      - "Object findOpenAmlD(Map<String, Object> mapDFile)"
 
-com\fubonlife\amlr\api\controller\OpenDFileController.java
-com\fubonlife\amlr\ommon\serviceOpenDFileService.java
-com\fubonlife\amlr\common\service\impl\OpenDFileServiceImpl.java
-com\fubonlife\amlr\common\component\OpenDFileComponment.java
-com\fubonlife\amlr\common\model\aml\DFile.java
+  OpenAmlDServiceImpl:
+    package: com.fubonlife.amlr.common.service.impl
+    implements:
+      - OpenAmlDService
+    properties:
+      - name: dFileColumnPf1
+        value: "${openAmlF.column.pf1}"
+      - name: dFileColumnLf2
+        value: "${openAmlF.column.lf2}"
+      - name: dFileColumnLf3
+        value: "${openAmlF.column.lf3}"
+      - name: dFileColumnLf4
+        value: "${openAmlF.column.lf4}"
+    methods:
+      verifyApiRequestFormate:
+        return_type: String[]
+        logic:
+          - '初始化 ret 為 ["0000", "success"]'
+          - isValidCallTypeJson 回傳 true 時，ret 改為 ["9999", "failed"]
+          - return ret
 
-com\fubonlife\amlr\api\controller\OpenDFileControllerTest.java
-com\fubonlife\amlr\api\service\OpenDFileServiceImplTest.java
---------------------------------------------------
-【傳入參數值】 
-"callType": "string",
-"unit": "string",
-"roleID": "string",
-"transId": "string",
-"sourceId": "string",
-"idNo": "string",
-"custKind": "string",
-"isRead": "string"
-}
---------------------------------------------------
-【功能需求】 
+      isValidCallTypeJson:
+        return_type: boolean
+        meaning:
+          "true": 檢核失敗
+          "false": 檢核通過
+        logic:
+          - mapOpenAmlD 為 null 或 callType 不是字串時，回傳 true
+          - type 為 callType 去除前後空白後的值
+          - switch:
+              PF1: "openDFileComponment.verifyTypeInput(mapOpenAmlD, type, dFileColumnPf1)"
+              LF2: "openDFileComponment.verifyTypeInput(mapOpenAmlD, type, dFileColumnLf2)"
+              LF3: "openDFileComponment.verifyTypeInput(mapOpenAmlD, type, dFileColumnLf3)"
+              LF4: "openDFileComponment.verifyTypeInput(mapOpenAmlD, type, dFileColumnLf4)"
+              default: 回傳 true
 
-┌── OpenDFileController
-│   ├── com.fubonlife.amlr.api.controller
-│   ├── @RequestMapping(value = "/api/open/dfile")
-│   ├── @Api(tags = "opendfile", description = "dfile 操作")
-│   ├── findDfile(@RequestBody DFile dFile, HttpServletRequest request)
-│		 ├── map mapDFile = generalComponent.convertDtoToMap(dFile)
-│        ├── String[] retCode = OpenDFileService.verifyApiRequestFormate(mapDFile)
-│   	 ├── if(retCode[0].equals("9999")) 判斷檢核有問題回傳error code
-│   	 │		└── jsonCode = apiComponent.returnJsonCode(retCode
-│		 ├── else
-│		 		└── OpenDFileService.findDFile2Json(mapDFile) 使用檢查過的json 資料傳入撈取資料，回傳多筆json 資料
-│
-├── OpenDFileService
-│     └── package com.fubonlife.amlr.common.service
-│
-├── OpenDFileServiceImpl implements OpenDFileService
-│   ├── void verifyApiRequestFormate
-│   │	 ├── @Value("${dfile.column.pf1}")
-│   │	 │		private String dFileColumnPf1;
-│   │	 ├── @Value("${dfile.column.lf2}")
-│   │	 │		private String dFileColumnLf1;
-│   │	 ├── @Value("${dfile.column.lf3}")
-│   │	 │		private String dFileColumnLf3;
-│   │	 ├── @Value("${dfile.column.lf4}")
-│   │	 │		private String dFileColumnLf4;
-│   │    ├── 預設回覆成功code
-│   │    ├── ret[0] = OpenApiJsonCodeType.SUCCESS.getCode();
-│   │    ├── ret[1] = OpenApiJsonCodeType.SUCCESS.getMessage();
-│   │    └── if(this.isValidCallTypeJson(mapDFile)) //不成功回覆錯誤code
-│   │       	├── ret[0] = OpenApiJsonCodeType.FAILED.getCode();
-│   │       	└── ret[1] = OpenApiJsonCodeType.FAILED.getMessage();
-│   ├── String[] isValidCallTypeJson
-│   │       ├── type = mapDFile.Type() // 取出交易別PF1, LF2, LF3, LF4
-│   │       ├── switch case type = PF1
-│   │       │   	├──OpenDFileComponment.verifyTypeInput(mapDFile, type, dFileColumnPf1)
-│   │       │   	├──OpenDFileComponment.verifyTypeInput(mapDFile, type, dFileColumnLf2)
-│   │       │   	├──OpenDFileComponment.verifyTypeInput(mapDFile, type, dFileColumnLf3)
-│   │       │   	├──OpenDFileComponment.verifyTypeInput(mapDFile, type, dFileColumnLf4)
-│   │       └── return retCode
-│   ├── findDFile2Json 
-│   │       ├── TOpenAmldMapper.selectApi(unit, roleID, transId, sourceId, idNo, custKind, isRead)
-├── OpenDFileComponment
-│   ├── package com.fubonlife.amlr.common.component
-│   ├── verifyTypeInput
-│   │   ├──	將mapDFile轉成一個 listDFile，符合isValidSubLoopMiss 需要的list 傳入
-│   │   ├── apiComponent.isValidMiss(column, listDFile) //檢查欄位json 是不是有傳入
-│   │   ├── apiComponent.isValidEmpty(column, listDFile) //檢查欄位json 是不是為空值
-├── TOpenAmldMapper
-│   └──	TOpenAmldMapper.selectApi
-├── TOpenAmldMapper.xml
-│   └──	selectApi
-			使用SQL 語法撈取tabel t_open_amld 所有欄位，依據傳入的參數，SQL where 條件使用MS sql 如果有傳入值就使用，沒有為null			
---------------------------------------------------
-【測試驗證】
- 
-┌── OpenDFileControllerTest
-│   ├── package com.fubonlife.amlr.api.controller; 
-│   └── findDfileCall() 
-│			1.測試呼叫findDfile 使用【傳入參數值】 呼叫api 正常
-├── OpenDFileServiceImplTest
-│   ├── package com.fubonlife.amlr.api.service
-│   └── verifyApiRequestFormateCall() 
-│			1.測試isValidCallTypeJson的json 資料可以正確的對應switch case 要求的參數
-├── OpenDFileComponmentTest
-    ├── package com.fubonlife.amlr.api.compoment
- 	└── verifyTypeInput()
- 		├── 測試當所有必要欄位(callType、unit)存在時，verifyTypeInput回傳false
- 	 	├── 測試當缺少必要欄位(unit)時，verifyTypeInput回傳true
- 	 	├── 測試verifyTypeInput僅驗證欄位是否存在，不驗證欄位值內容
- 	 	└── 測試欄位值為空字串("")或null時，只要欄位存在仍視為驗證成功，verifyTypeInput回傳false
+      findOpenAmlD:
+        return_type: List<TOpenAmld>
+        logic:
+          - 從 Map 取得七個查詢條件，null 保持 null，其餘轉為字串
+          - |
+            return tOpenAmldMapper.selectApi(
+              unit, roleID, transId, sourceId, idNo, custKind, isRead
+            );
+
+  OpenDFileComponment:
+    package: com.fubonlife.amlr.common.component
+    method:
+      name: verifyTypeInput
+      return_type: boolean
+      flow:
+        - 將 mapOpenAmlD 包成單筆 List
+        - "missingMessage = apiComponent.isValidMiss(column, listDFile)"
+        - "emptyMessage = apiComponent.isValidEmpty(column, listDFile)"
+        - 任一訊息非空時記錄警告並回傳 true
+        - 否則回傳 false
+      empty_check: null、空白字串或字串 null 視為空值
+
+  TOpenAmldMapper:
+    package: com.fubonlife.amlr.common.mapper.mssql.dbamlr
+    method:
+      name: selectApi
+      return_type: List<TOpenAmld>
+      parameters:
+        - unit
+        - roleID
+        - transId
+        - sourceId
+        - idNo
+        - custKind
+        - isRead
+
+  TOpenAmldMapperXml:
+    mapper: TOpenAmldMapper.xml
+    sql_id: selectApi
+    table: T_OPEN_AMLD
+    result_map: BaseResultMap
+    select: 指定欄位清單；不是 SELECT *，且未包含 ID
+    conditions:
+      unit: UNIT
+      roleID: ROLE_ID
+      transId: TRANS_ID
+      sourceId: SOURCE_ID
+      idNo: ID_NO
+      custKind: CUST_KIND
+      isRead: IS_READ
+    rule:
+      - 使用 NULLIF 與 OR 組合可選條件
+      - null 或空字串不限制該欄位
+      - 非空值以等號比對
+
+  OpenAmlDModel:
+    package: com.fubonlife.amlr.common.model.aml
+    required:
+      - callType
+    properties:
+      callType:
+        type: string
+        description: 呼叫類別
+        default: ""
+      unit:
+        type: string
+        description: 查詢單位
+      roleID:
+        type: string
+        description: 保單角色
+      transId:
+        type: string
+        description: AML交易序號
+      sourceId:
+        type: string
+        description: 查詢來源
+      idNo:
+        type: string
+        description: 身份證／護照號碼
+      custKind:
+        type: string
+        description: 身份別
+      isRead:
+        type: string
+        description: 是否讀取過
+
+test_validation:
+  OpenAmlDControllerTest:
+    package: com.fubonlife.amlr.api.controller
+    cases:
+      - findDfileReturnsServiceDataWhenValidationSucceeds
+      - findDfileReturnsValidationErrorWhenValidationFails
+      - findDfileValidatesLf2RequiredFields
+
+  OpenAmlDServiceImplTest:
+    package: com.fubonlife.amlr.api.service
+    cases:
+      - name: verifyApiRequestFormateCall
+        callTypes: [PF1, LF2, LF3, LF4]
+
+  OpenAmlDComponmentTest:
+    package: com.fubonlife.amlr.api.compoment
+    cases:
+      - verifyTypeInput_ShouldReturnFalse_WhenRequiredFieldsExist
+      - verifyTypeInput_ShouldReturnTrue_WhenRequiredFieldIsMissing
+      - verifyTypeInput_ShouldCheckPresenceRatherThanEmptyValues
+
+code_review:
+  controller:
+    - 請求物件轉為 Map 後呼叫格式檢核
+    - 回傳碼為 9999 時回傳錯誤，不查詢資料庫
+    - 其他回傳碼呼叫 findOpenAmlD 查詢
+    - finally 執行結束日誌
+  findings:
+    - Service 使用 openAmlF.column.pf1 等設定鍵；local 設定中的 D 檔鍵為 openAmlD.column.pf1 等，需確認實際設定來源。
+    - local 的 PF1 欄位設定使用 roleId，Model 欄位宣告為 roleID，需確認實際轉換後的 Map 鍵名一致。
+    - Component 實際檢查空值，但 Component 測試包含僅檢查欄位存在的預期，兩者不一致。
+    - Controller 使用的 request body 沒有標註 @Valid；不可僅依 Model 的 @NotNull 推定會觸發 Bean Validation。
+    - 未確認目前 SQL 在目標 Oracle 環境的實際執行結果。
