@@ -198,10 +198,46 @@ function_requirement:
 test_validation:
   OpenAmlDControllerTest:
     package: com.fubonlife.amlr.api.controller
+    
     cases:
       - findDfileReturnsServiceDataWhenValidationSucceeds
+        description: |
+          驗證 API 請求格式檢核成功時，
+          Controller 會呼叫 findOpenAmlD() 並回傳查詢結果。
+    
       - findDfileReturnsValidationErrorWhenValidationFails
+        description: |
+          驗證 API 請求格式檢核失敗時，
+          Controller 直接回傳錯誤訊息，
+          不執行 findOpenAmlD() 查詢。
+    
       - findDfileValidatesLf2RequiredFields
+        description: |
+          驗證 LF2 查詢模式必填欄位：
+          sourceId、isRead。
+          使用參數化測試驗證欄位完整與缺漏情境，
+          確認是否正確執行 Mapper 查詢。
+    
+      - findDfileValidatesPf1RequiredFields
+        description: |
+          驗證 PF1 查詢模式必填欄位：
+          unit、roleID、transId、sourceId、idNo、custKind。
+          使用參數化測試驗證各欄位組合，
+          確認資料格式驗證與 Mapper 查詢流程。
+    
+      - findDfileValidatesLf3RequiredFields
+        description: |
+          驗證 LF3 查詢模式必填欄位：
+          unit、isRead。
+          使用參數化測試驗證欄位完整與缺漏情境，
+          確認是否正確執行 Mapper 查詢。
+    
+      - findDfileValidatesLf4RequiredFields
+        description: |
+          驗證 LF4 查詢模式必填欄位：
+          unit、transId、sourceId。
+          使用參數化測試驗證欄位完整與缺漏情境，
+          確認是否正確執行 Mapper 查詢。
 
   OpenAmlDServiceImplTest:
     package: com.fubonlife.amlr.api.service
