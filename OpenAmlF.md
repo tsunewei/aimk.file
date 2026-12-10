@@ -248,19 +248,61 @@ function_requirement:
 test_validation:
   OpenAmlFControllerTest:
     package: com.fubonlife.amlr.api.controller
-    test_cases:
-      - 使用完整參數，驗證 DTO 轉 Map、檢核成功及回傳查詢結果
-      - 檢核回傳 9999 時回傳錯誤，且不執行查詢
-      - 成功與失敗時皆記錄結束日誌
+    
+    cases:
+      - name: findAmlFReturnsServiceDataWhenValidationSucceeds
+        description: |
+          驗證 API 請求格式檢核成功時，
+          Controller 會呼叫 findOpenAmLF() 並回傳查詢結果。
+    
+        preconditions:
+          - StartLog() 回傳 logId
+          - convertDtoToMap() 成功轉換請求物件
+          - verifyApiRequestFormate() 回傳 ["0000", "success"]
+          - findOpenAmLF() 回傳查詢資料
+    
+        expected_results:
+          - verifyApiRequestFormate 回傳成功代碼(0000)
+          - Controller 呼叫 openAmlFService.findOpenAmLF()
+          - 回傳 ResponseEntity.ok(serviceData)
+          - 不會呼叫 apiComponent.returnJsonCode()
+    
+      - name: findAmlFReturnsValidationErrorWhenValidationFails
+        description: |
+          驗證 API 請求格式檢核失敗時，
+          Controller 應直接回傳錯誤訊息，
+          不執行資料查詢作業。
+    
+        preconditions:
+          - StartLog() 回傳 logId
+          - convertDtoToMap() 成功轉換請求物件
+          - verifyApiRequestFormate() 回傳 ["9999", "failed"]
+          - apiComponent.returnJsonCode() 回傳錯誤結果
+    
+        expected_results:
+          - verifyApiRequestFormate 回傳失敗代碼(9999)
+          - Controller 呼叫 apiComponent.returnJsonCode()
+          - 回傳驗證錯誤結果
+          - 不會呼叫 openAmlFService.findOpenAmLF()
 
   OpenAmlFServiceImplTest:
-    package: com.fubonlife.amlr.api.service
-    test_cases:
-      - 驗證 PF7、LF8、LF9、LF10 分別使用對應欄位設定
-      - 各 callType 的必要欄位檢核成功及失敗時，分別回傳 0000 與 9999
-      - callType 缺少、型別錯誤、空白或不支援時回傳 9999
-      - 驗證 9 個查詢參數正確傳入 mapper，並回傳查詢結果
-      - 驗證未提供的查詢參數以 null 傳入 mapper
+	package: com.fubonlife.amlr.api.service
+	test_cases:
+	  - 驗證 PF7、LF8、LF9、LF10 分別使用對應欄位設定
+	  - 驗證各 callType 必填欄位檢核成功時回傳 0000
+	  - 驗證各 callType 必填欄位檢核失敗時回傳 9999
+	  - 驗證 callType 缺少、型別錯誤、空白或不支援時回傳 9999，且不呼叫 component 驗證邏輯
+
+	  - 驗證 PF7 查詢條件(UNIT、ROLE_ID、TRANS_ID、SOURCE_ID、PRO_DATE、ID_NO、CUST_KIND)可正確傳入 Mapper
+	  - 驗證 LF8 查詢條件(UNIT、IS_READ)可正確傳入 Mapper
+	  - 驗證 LF9 查詢條件(UNIT、SOURCE_ID、IS_READ)可正確傳入 Mapper
+	  - 驗證 LF10 查詢條件(UNIT、SOURCE_ID、TOT_RATE)可正確傳入 Mapper
+
+	  - 驗證 Mapper 查詢結果可由 Service 正確回傳
+	  - 驗證未提供的查詢參數以 null 傳入 Mapper
+
+	  - 驗證可透過實際 SQL Server 資料查詢 T_OPEN_AMLF 資料表
+	  - 驗證依據查詢條件(unit)可取得資料，且回傳資料的 UNIT 與查詢條件一致
 
   OpenAmlFComponmentTest:
     package: com.fubonlife.amlr.api.compoment
